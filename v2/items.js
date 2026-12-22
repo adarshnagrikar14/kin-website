@@ -92,7 +92,7 @@ function leaf(x, y, z, len, wid, ry, tilt, m, bend = .5) {
 const L = (c, r = .7) => M(c, { side: T.DoubleSide, roughness: r });
 const pot = (r, h, c, y = 0, x = 0, z = 0) => { lathe([[0, 0], [r * .7, 0], [r * .82, h * .3], [r, h], [r * .9, h], [r * .85, h * .85], [0, h * .85]], x, y, z, M(c, { roughness: .6 })); cyl(r * .86, r * .86, .01, x, y + h * .86, z, M('#4a3226')); };
 const plane = (w, h, x, y, z, m, rx = 0) => { const o = add(new T.PlaneGeometry(w, h), m, x, y, z, rx); o.castShadow = false; return o; };
-const pic = (w, h, draw, pw = 256) => new T.MeshStandardMaterial({ map: canvasTex(pw, Math.round(pw * h / w), draw), roughness: .85 });
+const pic = (w, h, draw, pw = 256) => new T.MeshStandardMaterial({ userData: { tmp: 1 }, map: canvasTex(pw, Math.round(pw * h / w), draw), roughness: .85 });
 const light = (x, y, z, p = 1) => (G.userData.lights ||= []).push([x, y, z, p]);
 const mix = (a, b, t) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString();
 const shade = (c, t) => t < 0 ? mix(c, '#1c1024', -t) : mix(c, '#ffffff', t);
@@ -154,15 +154,15 @@ def('office', 'Desk chair', 'Seating', 'floor', ['#36406b', '#b9bec4'], (a, b) =
   const m = M(b, { metalness: .4, roughness: .4 }); for (let i = 0; i < 5; i++) { const t = i * PI * .4; box(.28, .025, .04, Math.sin(t) * .14, .06, Math.cos(t) * .14, m, .01, 0, t + PI / 2); sph(.032, Math.sin(t) * .28, .033, Math.cos(t) * .28, black); }
   cyl(.025, .025, .36, 0, .08, 0, m); box(.5, .09, .48, 0, .43, .02, F(a), .045); box(.46, .5, .08, 0, .6, -.24, F(a), .04, -.1); box(.05, .3, .03, 0, .45, -.27, m);
 }, { tag: 'seat', soft: 1 });
-def('jhoola', 'Jhoola swing', 'Seating', 'floor', ['#8d3b4a', TEAK], (a, b) => {
+def('jhoola', 'Jhoola swing', 'Seating', 'floor', ['#8d3b4a', TEAK, '#efb83f'], (a, b, c) => {
   const m = W(b); for (const s of [-1, 1]) { for (const z of [-1, 1]) box(.07, 2.06, .07, s * .92, 0, z * .3, m, .02, -z * .14); box(.07, .07, .5, s * .92, .5, 0, m); sph(.05, s * .92, 2.1, 0, brass); for (const z of [-1, 1]) cyl(.009, .009, 1.5, s * .66, .5, z * .22, brass, 8); }
   box(2, .09, .09, 0, 1.98, 0, m, .03); box(1.5, .06, .6, 0, .45, 0, m, .02); box(1.4, .09, .54, 0, .51, 0, F(a), .045);
-  cushion(-.5, .58, -.12, .36, F('#efb83f'), -.3, .3); cushion(.5, .58, -.12, .36, F('#efb83f'), -.3, -.3); box(1.44, .3, .035, 0, .55, -.27, m, .015);
+  cushion(-.5, .58, -.12, .36, F(c), -.3, .3); cushion(.5, .58, -.12, .36, F(c), -.3, -.3); box(1.44, .3, .035, 0, .55, -.27, m, .015);
 }, { tag: 'seat', soft: 1, n: 2 });
-def('diwan', 'Diwan daybed', 'Seating', 'floor', ['#f3ece0', '#2f6f73'], (a, b) => {
-  const m = W(TEAK); box(1.95, .1, .85, 0, .22, 0, m, .02); for (const x of [-1, 1]) for (const z of [-1, 1]) lathe([[0, 0], [.03, 0], [.05, .06], [.03, .12], [.055, .22]], x * .88, 0, z * .34, m);
+def('diwan', 'Diwan daybed', 'Seating', 'floor', ['#f3ece0', '#2f6f73', TEAK], (a, b, c) => {
+  const m = W(c); box(1.95, .1, .85, 0, .22, 0, m, .02); for (const x of [-1, 1]) for (const z of [-1, 1]) lathe([[0, 0], [.03, 0], [.05, .06], [.03, .12], [.055, .22]], x * .88, 0, z * .34, m);
   box(1.88, .17, .8, 0, .32, 0, F(a), .06); for (const s of [-1, 1]) { const o = cyl(.12, .12, .74, s * .8, .2, 0, F(b)); o.rotation.x = PI / 2; o.position.y = .59; }
-  for (let i = -1; i < 2; i++) cushion(i * .45, .48, -.27, .38, F(i ? '#d8573c' : '#efb83f'), -.3);
+  for (let i = -1; i < 2; i++) cushion(i * .45, .48, -.27, .38, F(i ? shade(b, .3) : a), -.3);
 }, { tag: 'seat sofa', soft: 1, back: 1, n: 3 });
 
 /* ---------- tables ---------- */
@@ -181,12 +181,12 @@ function bed(w, a, b, wood, head = 1) {
   box(w + .07, .13, 1.36, 0, .43, .34, F(a), .06); box(w + .09, .24, 1.3, 0, .29, .4, F(a), .05); box(w + .08, .06, .3, 0, .515, -.24, F(shade(a, .4)), .03);
   const n = w > 1.2 ? 2 : 1; for (let i = 0; i < n; i++) { const x = n > 1 ? (i - .5) * w * .48 : 0; box(w / n * .8, .15, .42, x, .5, -.7, white, .07, -.35); box(w / n * .55, .36, .13, x, .52, -.5, F(b), .06, -.45); }
 }
-def('bed2', 'Double bed', 'Beds', 'floor', ['#7a8b52', '#efb83f'], (a, b) => { bed(1.65, a, b, W(OAK)); box(1.8, .95, .12, 0, .1, -1.06, F(shade(a, -.2)), .055); }, { soft: 1, tag: 'bed', back: 1 });
-def('poster', 'Four-poster bed', 'Beds', 'floor', ['#f3ece0', '#8d3b4a'], (a, b) => {
-  const m = W(WALNUT); bed(1.65, a, b, m); for (const x of [-1, 1]) for (const z of [-1, 1]) { lathe([[.04, 0], [.04, .5], [.05, .55], [.028, .62], [.028, 1.95], [.045, 2], [.0, 2.08]], x * .88, 0, z * 1.04, m); if (z < 0) box(.05, 1.5, .4, x * .87, .45, z * .83, F(b), .025); }
+def('bed2', 'Double bed', 'Beds', 'floor', ['#7a8b52', '#efb83f', OAK], (a, b, c) => { bed(1.65, a, b, W(c)); box(1.8, .95, .12, 0, .1, -1.06, F(shade(a, -.2)), .055); }, { soft: 1, tag: 'bed', back: 1 });
+def('poster', 'Four-poster bed', 'Beds', 'floor', ['#f3ece0', '#8d3b4a', WALNUT], (a, b, c) => {
+  const m = W(c); bed(1.65, a, b, m); for (const x of [-1, 1]) for (const z of [-1, 1]) { lathe([[.04, 0], [.04, .5], [.05, .55], [.028, .62], [.028, 1.95], [.045, 2], [.0, 2.08]], x * .88, 0, z * 1.04, m); if (z < 0) box(.05, 1.5, .4, x * .87, .45, z * .83, F(b), .025); }
   for (const x of [-1, 1]) box(.04, .04, 2.08, x * .88, 1.94, 0, m); for (const z of [-1, 1]) box(1.76, .04, .04, 0, 1.94, z * 1.04, m); box(1.72, .7, .05, 0, .35, -1.04, m, .02);
 }, { soft: 1, tag: 'bed', back: 1 });
-def('bed1', 'Single bed', 'Beds', 'floor', ['#d98fa0', '#36406b'], (a, b) => { bed(1, a, b, W(OAK)); box(1.1, .75, .06, 0, .1, -1.05, W(OAK), .03); }, { soft: 1, tag: 'bed', back: 1 });
+def('bed1', 'Single bed', 'Beds', 'floor', ['#d98fa0', '#36406b', OAK], (a, b, c) => { bed(1, a, b, W(c)); box(1.1, .75, .06, 0, .1, -1.05, W(c), .03); }, { soft: 1, tag: 'bed', back: 1 });
 
 /* ---------- storage ---------- */
 def('bookcase', 'Bookcase', 'Storage', 'floor', [WALNUT, WALNUT], a => {
@@ -292,10 +292,19 @@ def('cat', 'Sleeping cat', 'Decor', 'top', ['#e59a4c', '#f7efe0'], (a, b) => { c
 def('dog', 'Good dog', 'Decor', 'floor', ['#c98d55', '#f7efe0'], (a, b) => { const m = M(a, { roughness: 1 }), n = M(b, { roughness: 1 }); sph(.15, 0, .19, -.06, m, .95, 1.1, 1.15); sph(.12, 0, .3, .04, m, .9, 1.35, .85); sph(.09, 0, .27, .1, n, .8, 1.3, .6); for (const s of [-1, 1]) { cyl(.032, .034, .24, s * .06, 0, .13, m); sph(.042, s * .06, .03, .15, n, 1, .7, 1.3); sph(.06, s * .12, .06, .02, m, .9, .9, 1.7); sph(.05, s * .1, .52, .05, M(shade(a, -.3), { roughness: 1 }), .5, 1.25, .8); sph(.012, s * .04, .55, .165, black); } sph(.1, 0, .53, .08, m, .95, .95, .95); sph(.05, 0, .5, .175, n, 1, .8, 1.1); sph(.018, 0, .515, .23, black); tor(.08, .012, 0, .43, .055, M('#d8573c'), PI / 2 - .2); tube([[0, .12, -.2], [.04, .2, -.3], [.02, .32, -.33]], .026, m); }, { tag: 'dog' });
 def('tree', 'Christmas tree', 'Decor', 'floor', ['#3f7d4a', '#d8573c'], (a, b) => { cyl(.05, .06, .2, 0, .18, 0, W(WALNUT)); cyl(.17, .14, .22, 0, 0, 0, F('#dcb06d')); const m = M(a, { roughness: 1 }); for (let i = 0; i < 5; i++) add(new T.ConeGeometry(.52 - i * .085, .52 - i * .03, 9), m, 0, .55 + i * .27, 0, 0, i * .4); for (let i = 0; i < 34; i++) { const h = i / 34, t = i * 2.4, r = .47 * (1 - h) + .05, y = .4 + h * 1.35; sph(i % 3 ? .02 : .042, Math.sin(t) * r, y, Math.cos(t) * r, i % 3 ? glow('#ffd884') : M([b, '#efb83f', '#f7efe0'][i % 9 / 3 | 0], { roughness: .25 })); } sph(.06, 0, 1.92, 0, glow('#f7c531'), 1, 1, 1); light(0, 1, .6, .7); }, { tag: 'festive', lamp: 1 });
 
+/* ---------- extra designs ---------- */
+def('curve', 'Curved sofa', 'Seating', 'floor', ['#f3ece0', '#d98fa0'], (a, b) => {
+  const m = F(a), n = 9; for (let i = 0; i < n; i++) { const t = (i / (n - 1) - .5) * 1.5, R = 1.55, X = Math.sin(t), Z = 1.2 - Math.cos(t); box(.42, .32, .8, X * (R - .28), .1, Z * R - .32 + (1 - Math.cos(t)) * -.25 + .28, m, .12, 0, -t); box(.42, .68, .26, X * R, .1, Z * R - .36, m, .12, 0, -t); }
+  cushion(-.55, .4, -.02, .38, F(b), -.3, .4); cushion(.55, .4, -.02, .38, F(b), -.3, -.4);
+}, { soft: 1, back: 1 });
+def('drum', 'Fluted drum table', 'Tables', 'floor', ['#d98fa0', '#d98fa0'], a => { const m = M(a, { roughness: .5 }); cyl(.38, .38, .36, 0, 0, 0, m, 48); for (let i = 0; i < 36; i++) { const t = i * PI / 18; cyl(.026, .026, .35, Math.cos(t) * .38, 0, Math.sin(t) * .38, m, 8); } cyl(.43, .43, .035, 0, .36, 0, m, 48); }, { surf: 1 });
+def('nest', 'Nesting tables', 'Tables', 'floor', ['#efb83f', '#2f6f73'], (a, b) => { const t = (x, z, r, h, c) => { const m = M(c, { roughness: .4 }); cyl(r, r, .03, x, h, z, m, 48); for (let i = 0; i < 3; i++) { const q = i * 2.1 + .5; cyl(.017, .017, h, x + Math.cos(q) * r * .75, 0, z + Math.sin(q) * r * .75, m, 10); } }; t(-.1, 0, .4, .42, a); t(.4, .2, .27, .3, b); }, { surf: 1 });
+def('bedc', 'Cane arch bed', 'Beds', 'floor', ['#8fc7c4', '#d8573c', OAK], (a, b, c) => { bed(1.65, a, b, W(c)); const sh = r => { const s = new T.Shape(); s.moveTo(-r, 0); s.lineTo(r, 0); s.lineTo(r, .45); s.absellipse(0, .45, r, r * .72, 0, PI); return s; }; add(new T.ExtrudeGeometry(sh(.92), { depth: .05, bevelEnabled: false, curveSegments: 32 }), W(c), 0, .3, -1.1); const k = canvasTex(256, 256, x => { x.fillStyle = shade(c, .42); x.fillRect(0, 0, 256, 256); x.strokeStyle = shade(c, -.08); x.lineWidth = 2; for (let i = -256; i < 512; i += 16) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 256, 256); x.moveTo(i + 256, 0); x.lineTo(i, 256); x.stroke(); } }, true); k.repeat.set(1.4, 1.4); add(new T.ShapeGeometry(sh(.82), 32), new T.MeshStandardMaterial({ map: k, userData: { tmp: 1 } }), 0, .3, -1.045); }, { soft: 1, back: 1 });
+
 const DEF = Object.fromEntries(DEFS.map(d => [d.id, d]));
-function buildItem(id, c1, c2) {
+function buildItem(id, c1, c2, c3) {
   const d = DEF[id]; const prev = G; G = new T.Group(); seed = 42;
-  d.f(c1 || d.c[0], c2 || d.c[1]);
+  d.f(c1 || d.c[0], c2 || d.c[1], c3 || d.c[2]);
   const g = G; G = prev; g.userData.box = new T.Box3().setFromObject(g); return g;
 }
 
@@ -328,4 +337,10 @@ const FLOORS = {
 function wallTile(p, c, s = 256) {
   return canvasTex(s, s, x => { x.fillStyle = c; x.fillRect(0, 0, s, s); const L0 = new T.Color(c).getHSL({}).l; x.scale(s / 256, s / 256); WALLS[p][2](x, 256, c, L0 < .3 ? shade(c, .16) : shade(c, -.14), shade(c, L0 < .3 ? .28 : .38)); }, true);
 }
-const floorTile = (f, s = 512) => canvasTex(s, s, x => { x.scale(s / 256, s / 256); FLOORS[f][2](x, 256); }, true);
+// a floor can take any colour: the tile keeps its light and dark, the colour is swapped
+const floorTile = (f, s = 512, c) => canvasTex(s, s, x => {
+  x.save(); x.scale(s / 256, s / 256); FLOORS[f][2](x, 256); x.restore(); if (!c) return;
+  const d = x.getImageData(0, 0, s, s), p = d.data, n = parseInt(c.slice(1), 16), C = [n >> 16, n >> 8 & 255, n & 255]; let m = 0; const L = new Float32Array(s * s);
+  for (let i = 0; i < L.length; i++) m += L[i] = p[i * 4] * .3 + p[i * 4 + 1] * .59 + p[i * 4 + 2] * .11; m /= L.length;
+  for (let i = 0; i < L.length; i++) { const k = L[i] / m; for (let j = 0; j < 3; j++) p[i * 4 + j] = k <= 1 ? C[j] * k : C[j] + (255 - C[j]) * Math.min(1, (k - 1) * .9); } x.putImageData(d, 0, 0);
+}, true);

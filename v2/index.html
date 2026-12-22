@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Home stylist game</title>
-<meta name="claude:search" content="A 3D home decorating game made for phones. The player furnishes and styles a living room, bedroom, kitchen and study with sofas, beds, lamps, rugs, plants, art, wallpaper and floors, takes on optional client briefs, then saves a picture of the room. Full-screen dollhouse rooms with a thumb-reach dock and pull-up tray, like a room designer or The Sims build mode.">
+<meta name="claude:search" content="A quick 3D room styling game made for phones. The player picks a living room or bedroom, then makes ten one-tap choices such as sofa, bed, rug, light, plant and wall art. Each piece lands in its own fixed place, every part can be recoloured, and the finished room is saved as a picture. Colourful dollhouse-style rooms, like a room designer or dress-up game for interiors.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700&display=swap">
 <style>
@@ -21,80 +21,58 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div id="app">
 <style>
-header{flex:none;color:var(--skyink);padding:calc(6px + env(safe-area-inset-top,0px)) 8px 0 16px;transition:color .4s}
-#top{display:flex;align-items:center}
-h1{font-size:20px;line-height:1.05;font-weight:700;letter-spacing:-.01em;margin-right:auto;white-space:nowrap}
-#top button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}#top button:active{background:#ffffff40}
-#top #shoot{width:auto;padding:0 15px;margin-left:4px;background:var(--hot);color:#fff;font-weight:600;display:flex;align-items:center;gap:7px;border-radius:22px}
-#rooms{display:grid;grid-template-columns:repeat(5,auto);margin:4px 0 0 -8px}
-#rooms button{height:44px;font-weight:600;font-size:15px;position:relative}
-#rooms button::before{content:"";position:absolute;inset:4px 1px;border-radius:20px;z-index:0}#rooms span{position:relative}
-#rooms button[aria-pressed=true]{color:var(--sky)}#rooms button[aria-pressed=true]::before{background:var(--skyink)}
+header{flex:none;color:var(--skyink);padding:calc(6px + env(safe-area-inset-top,0px)) 8px 0;display:flex;align-items:center;gap:2px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#rooms{display:flex;margin-right:auto}#rooms button{height:44px;padding:0 13px;font-weight:600;border-radius:22px;white-space:nowrap}#rooms button[aria-pressed=true]{background:var(--skyink);color:var(--sky)}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}
+#finish{height:44px;padding:0 16px;border-radius:22px;font-weight:600;background:var(--bg);color:var(--ink)}
+#stage{flex:1;position:relative;overflow:hidden}#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#lucky{position:absolute;right:10px;bottom:10px;height:44px;padding:0 15px 0 12px;border-radius:22px;background:var(--bg);font-weight:600;font-size:15px;display:flex;gap:6px;align-items:center}
 </style>
-<header><div id="top"><h1>Stylist for a day</h1>
-<claude-share hidden><button aria-label="Share"><svg width="22" height="22"><path d="M11 14V3M7 7l4-4 4 4M5 11v8h12v-8"/></svg></button></claude-share>
-<button id="undo" aria-label="Undo"><svg width="22" height="22"><path d="M8 5 4 9l4 4M4 9h9a5 5 0 0 1 0 9H9"/></svg></button><button id="redo" aria-label="Redo"><svg width="22" height="22"><path d="m14 5 4 4-4 4M18 9H9a5 5 0 0 0 0 9h4"/></svg></button><button id="shoot"><svg width="20" height="20"><path d="M2 6h4l1.500-2.500h5L14 6h4v11H2z"/><circle cx="10" cy="11" r="3.200"/></svg>Save</button></div>
-<div id="rooms" role="group" aria-label="Rooms"></div></header>
+<header><h1>Stylist for a day</h1><div id="rooms" role="group" aria-label="Room"></div>
+<claude-share hidden><button class="ib" aria-label="Share"><svg width="22" height="22"><path d="M11 14V3M7 7l4-4 4 4M5 11v8h12v-8"/></svg></button></claude-share>
+<button class="ib" id="undo" aria-label="Undo"><svg width="22" height="22"><path d="M8 5 4 9l4 4M4 9h9a5 5 0 0 1 0 9H9"/></svg></button><button id="finish">Finish</button></header>
+<main id="stage"><canvas id="view" aria-label="Your room. Swipe to turn it, tap a piece to change it."></canvas><button id="lucky"><svg width="22" height="22"><path d="M10 3l1.800 5.200L17 10l-5.200 1.800L10 17l-1.800-5.200L3 10l5.200-1.800zM18 15v5M15.500 17.500h5"/></svg>Surprise me</button></main>
 <style>
-#stage{flex:1;position:relative;overflow:hidden}
-#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-4px}
-#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;width:max-content;max-width:calc(100% - 32px);background:color-mix(in srgb,var(--sky) 86%,transparent);border-radius:16px;padding:5px 14px;color:var(--skyink);font-size:14px;line-height:1.25;pointer-events:none;text-align:center;text-wrap:balance}
-#fit{position:absolute;right:10px;top:8px;height:44px;padding:0 15px;border-radius:22px;background:var(--bg);font-weight:600;font-size:15px}
-#toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-weight:600;text-align:center;line-height:1.25;pointer-events:none}
-</style>
-<main id="stage"><canvas id="view" tabindex="0" aria-label="The room. Tap a piece to select it, then drag to move it. Drag anywhere else to turn the room, pinch to zoom."></canvas>
-<button id="fit" hidden>Fit room</button><p id="hint"></p><div id="toast" role="status" hidden></div></main>
-<style>
-#sheet{flex:none;height:0;background:var(--bg);border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -6px 24px #2b1a3326;z-index:1}
-#grip{flex:none;height:26px;width:100%;touch-action:none;display:grid;place-items:center}#grip::before{content:"";width:44px;height:5px;border-radius:3px;background:var(--line)}
-#body{flex:1;overflow:hidden auto;padding:0 14px 14px;overscroll-behavior:contain}
-#body h2{font-size:16px;line-height:1.2;margin:16px 0 8px}#body>h2:first-child{margin-top:0}
-.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.chips,.rail{overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding:4px 14px;overscroll-behavior-x:contain}
-.chips{display:flex;flex-wrap:nowrap;gap:6px}.chips::-webkit-scrollbar,.rail::-webkit-scrollbar{display:none}
-.chip{flex:none;min-height:44px;padding:0 15px;border-radius:22px;background:var(--soft);font-weight:500}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}.chip.ic{width:44px;padding:0;display:grid;place-items:center}
-#q{width:100%;height:44px;border:1px solid var(--line);background:var(--bg);border-radius:22px;padding:0 16px;margin:2px 0 4px}
-.rail{display:grid;grid-auto-flow:column;grid-auto-columns:96px;gap:8px;justify-content:start}
-.tall #cards{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));grid-auto-columns:auto;justify-content:stretch;overflow:visible}
-.card{display:flex;flex-direction:column;background:var(--soft);border-radius:14px;padding:0 0 7px;font-size:13px;line-height:1.15;font-weight:500;overflow:hidden;align-items:center;text-align:center;touch-action:pan-x}
-.tall .card{touch-action:pan-y}.card:active{background:var(--line)}
-.card img,.card canvas{width:100%;height:84px;object-fit:contain;display:block;pointer-events:none}.card canvas{object-fit:cover}.card span{padding:0 4px;min-height:30px;display:grid;place-items:center}
-.card[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--hot)}.fin canvas{height:66px}.fin{gap:4px}
-.sws{grid-auto-columns:44px;gap:10px;padding-block:7px}
-.sw{width:44px;height:44px;border-radius:50%;border:1px solid #0003;position:relative}
-.sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--ink)}
+#tray{flex:none;background:var(--bg);border-radius:22px 22px 0 0;overflow:hidden;box-shadow:0 -6px 24px #2b1a3326;z-index:1;padding-bottom:calc(10px + var(--sb))}
+#prog{height:5px;background:var(--soft)}#bar{height:100%;background:var(--hot);transition:width .25s}
+.rail{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;position:relative}.rail::-webkit-scrollbar{display:none}
+#steps{padding:2px 8px 0}#steps button{flex:none;height:44px;padding:0 10px;font-weight:600;font-size:15px;color:var(--mute);position:relative;white-space:nowrap}
+#steps button.y::after{content:"";position:absolute;left:50%;bottom:4px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--line)}
+#steps button[aria-current=true]{color:var(--hot);font-size:17px}#steps button[aria-current=true]::after{background:var(--hot)}
+#opts{gap:8px;padding:2px 14px 4px}
+.card{flex:none;width:98px;background:var(--soft);border-radius:14px;padding:0 0 5px;font-size:13px;line-height:1.15;font-weight:500;overflow:hidden;touch-action:pan-x}
+.card img,.card canvas{width:100%;height:80px;object-fit:contain;display:block;pointer-events:none}.card canvas{object-fit:cover}.card img:not([src]){visibility:hidden}
+.card span{padding:0 4px;height:31px;display:grid;place-items:center}.card[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--hot)}
+#parts{display:flex;align-items:center;height:44px;padding:0 14px;gap:2px;overflow-x:auto;scrollbar-width:none;font-size:15px;color:var(--mute)}#parts b{font-weight:600;margin-right:4px;color:var(--ink)}
+#parts button{flex:none;height:44px;padding:0 9px;display:flex;align-items:center;gap:6px;font-weight:500;color:var(--mute)}#parts button[aria-pressed=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -3px var(--hot)}#parts i{width:16px;height:16px;border-radius:50%;border:1px solid #0003}
+#cols{gap:8px;padding:7px 14px}#cols.off{opacity:.3}
+.sw{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #0003;position:relative}.sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--ink)}
 label.sw{background:conic-gradient(#e4573d,#efb83f,#5b9a4f,#2f8f9b,#36406b,#b7599a,#e4573d);overflow:hidden}label.sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
-.looks{grid-auto-columns:138px}.looks button{text-align:left;font-weight:600;font-size:14px}
-.look{display:grid;grid-template-columns:repeat(5,1fr);width:100%;height:46px;border-radius:12px;overflow:hidden;margin-bottom:4px}
-.times{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.times button{font-weight:600;font-size:14px}.times .look{height:64px;display:block}
-.rng{display:grid;grid-template-columns:3.2em 1fr 3em;gap:10px;align-items:center;min-height:44px;font-weight:500}
-input[type=range]{accent-color:var(--hot);width:100%;height:44px;margin:0;touch-action:pan-y}output{font-variant-numeric:tabular-nums;text-align:right}
-.brief{border-radius:16px;background:var(--soft);padding:13px 15px;margin-bottom:10px}.brief h3{font-size:17px;line-height:1.2}.brief p{color:var(--mute);margin:3px 0 6px}
-.brief ul{list-style:none;margin:0;padding:0}.brief li{padding:3px 0 3px 28px;position:relative}
-.brief li::before{content:"";position:absolute;left:0;top:6px;width:16px;height:16px;border:2px solid var(--mute);border-radius:50%}
-.brief li.y::before{background:var(--hot);border-color:var(--hot)}.brief li.y::after{content:"";position:absolute;left:6px;top:9px;width:5px;height:9px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:rotate(42deg)}
-.brief.done{background:var(--ink);color:var(--bg)}.brief.done p{color:inherit;opacity:.8}
-.note{color:var(--mute);font-size:15px}.btn{min-height:48px;padding:0 18px;border-radius:24px;background:var(--soft);font-weight:600}.btn.hot{background:var(--hot);color:#fff}
-.dock{flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);padding:4px 4px calc(4px + var(--sb));border-top:1px solid var(--line);z-index:1}
-.dock button{height:54px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:13px;line-height:1;font-weight:600;color:var(--mute);border-radius:14px}
-.dock button[aria-selected=true]{color:var(--hot)}
-#bar{background:var(--ink)}#bar button{color:var(--bg)}#bar button:active{background:#8884}#bar #bdone{background:var(--hot);color:#fff}
-@media(orientation:landscape) and (max-height:520px){#app{max-width:none;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 340px}header{grid-area:1/1}#stage{grid-area:2/1/4/2}#sheet{grid-area:1/2/3/3;height:auto!important;border-radius:0}#grip{display:none}#body{padding-top:14px}.dock{grid-area:3/2}}
+.chip{flex:none;min-height:44px;padding:0 15px;border-radius:22px;background:var(--soft);font-weight:500}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#nav{display:flex;gap:8px;padding:5px 14px 0}.btn{min-height:50px;padding:0 20px;border-radius:25px;background:var(--soft);font-weight:600}.btn.hot{background:var(--hot);color:#fff;flex:1;font-size:17px}
+#ghost{position:fixed;left:0;top:0;width:120px;height:120px;object-fit:contain;pointer-events:none;z-index:9;opacity:.8;border-radius:16px}#ghost.in{opacity:1;filter:drop-shadow(0 12px 10px #2b1a3355)}
+@media(orientation:landscape) and (max-height:520px){#app{max-width:none;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 350px}header{grid-area:1/1}#stage{grid-area:2/1}#tray{grid-area:1/2/3/3;border-radius:0;overflow-y:auto}}
 </style>
-<aside id="sheet"><button id="grip" aria-label="Resize the tray"></button><div id="body"></div></aside>
-<nav class="dock" id="tabs" role="tablist"></nav>
-<div class="dock" id="bar" role="toolbar" aria-label="Selected piece" hidden><button id="bturn"><svg width="24" height="24"><path d="M19 12a7 7 0 1 1-2-5M17.500 2.500V7.500h-5"/></svg>Turn</button><button id="bedit"><svg width="24" height="24"><path d="M12 3s6.500 6.800 6.500 11a6.500 6.500 0 0 1-13 0C5.500 9.800 12 3 12 3z"/></svg>Restyle</button><button id="bcopy"><svg width="24" height="24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M4 15V6a2 2 0 0 1 2-2h9"/></svg>Copy</button><button id="bdel"><svg width="24" height="24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Remove</button><button id="bdone"><svg width="24" height="24"><path d="m5 13 4.500 4.500L19 7.500"/></svg>Done</button></div>
+<section id="tray" aria-label="Choices"><div id="prog"><div id="bar"></div></div><div class="rail" id="steps" role="group" aria-label="Steps"></div><div class="rail" id="opts" role="group" aria-label="Designs"></div><div id="parts" role="group" aria-label="Part to colour"></div><div class="rail" id="cols" role="group" aria-label="Colours"></div>
+<div id="nav"><button class="btn" id="back">Back</button><button class="btn hot" id="next">Next</button></div></section>
+<style>
+#start{position:absolute;inset:0;z-index:5;background:linear-gradient(var(--sky),var(--sky2));color:var(--skyink);padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(16px + var(--sb));display:flex;flex-direction:column;gap:12px}
+#start h2{font-size:38px;line-height:1;letter-spacing:-.02em}#start p{font-size:18px;line-height:1.3;margin-bottom:4px}
+#start button{flex:1 1 0;position:relative;border-radius:24px;overflow:hidden;background:#fff;color:#2b1a33;display:flex;flex-direction:column;box-shadow:0 8px 24px #2b1a3326}#start img{flex:1;min-height:0;width:100%;object-fit:cover;display:block}#start span{padding:10px;font-size:20px;font-weight:700}
+@media(orientation:landscape) and (max-height:520px){#start{display:grid;grid-template:auto auto minmax(0,1fr)/1fr 1fr}#start h2,#start p{grid-column:1/3}}
+</style>
+<div id="start"><h2>Stylist for a day</h2><p>Style a room in ten quick picks, then save the picture.</p><button data-i="0"><img id="cv0" alt=""><span>Living room</span></button><button data-i="1"><img id="cv1" alt=""><span>Bedroom</span></button></div>
 </div>
 <style>
 dialog{border:0;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(14px + var(--sb));background:var(--bg);color:var(--ink);width:100%;max-width:500px;height:100%;max-height:none;margin:0 auto}dialog[open]{display:flex;flex-direction:column;gap:10px}dialog::backdrop{background:#1c1024d0}
 dialog h2{font-size:24px;line-height:1.05}#shotbox{flex:1;min-height:120px;display:grid;place-items:center}#shot{max-width:100%;max-height:100%;position:absolute;border-radius:6px;box-shadow:0 4px 18px #2b1a3340;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}#shotbox{position:relative}
-#pshape{display:grid;grid-template-columns:repeat(4,1fr)}#pshape .chip{padding:0}#pname{flex:1;height:44px;border:1px solid var(--line);border-radius:22px;background:var(--bg);padding:0 16px}dialog .row{flex-wrap:nowrap}#psave{flex:1}
+#pshape{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#mood{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#mood button{font-size:14px;font-weight:600}#mood i{display:block;height:36px;border-radius:12px;margin-bottom:3px}#mood button[aria-pressed=true]{color:var(--hot)}#mood button[aria-pressed=true] i{box-shadow:inset 0 0 0 3px var(--hot)}#pmsg:empty{display:none}#pname{flex:none;height:44px;border:1px solid var(--line);border-radius:22px;background:var(--bg);padding:0 16px}dialog .row:not(#pshape){display:grid;grid-template-columns:1fr 1fr;gap:6px}.note{color:var(--mute);font-size:15px;text-align:center}#psave{flex:none}
 @media(max-height:520px){#shotbox{min-height:200px}dialog{overflow:auto}}
 </style>
-<dialog id="photo" aria-labelledby="pt"><h2 id="pt">Your picture</h2><div id="shotbox"><img id="shot" alt="Picture of your styled room"></div>
-<div class="row" id="pshape"></div><div class="row"><input id="pname" maxlength="40" aria-label="Name on the picture" placeholder="Name your room" enterkeyhint="done"><button class="chip" id="pframe" aria-pressed="true">Frame</button></div>
-<p class="note" id="pmsg"></p><div class="row"><button class="btn" id="pclose">Back</button><button class="btn hot" id="psave">Save picture</button></div></dialog>
+<dialog id="photo" aria-labelledby="pt"><h2 id="pt">Your room is ready</h2><div id="shotbox"><img id="shot" alt="Picture of your styled room"></div>
+<div id="mood" role="group" aria-label="Time of day"></div><div class="row" id="pshape" role="group" aria-label="Picture shape"></div><input id="pname" maxlength="40" aria-label="Name on the picture" placeholder="Name your room (optional)" enterkeyhint="done">
+<p class="note" id="pmsg" role="status"></p><button class="btn hot" id="psave">Save picture</button><div class="row"><button class="btn" id="pclose">Keep editing</button><button class="btn" id="again">Start again</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="/v2/items.js"></script><script src="/v2/game.js"></script>
 </body></html>
